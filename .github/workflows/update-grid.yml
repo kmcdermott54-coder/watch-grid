@@ -34,13 +34,14 @@ jobs:
         if: steps.tz_guard.outputs.should_run == 'true'
         uses: actions/checkout@v4
 
-      - name: Refresh watch grid JSON via Gemini API with Google Search
+      - name: Fetch live ESPN schedules and build watch grid via Gemini Free Tier
         if: steps.tz_guard.outputs.should_run == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
         run: |
           python3 - <<'PY'
+          import concurrent.futures
           import datetime
           import json
           import os
@@ -85,51 +86,414 @@ jobs:
           while cursor <= edition_end:
               remaining_days.append({
                   "id": cursor.isoformat(),
+                  "date_obj": cursor,
                   "tabLabel": "Today" if cursor == today else cursor.strftime("%a"),
                   "shortWeekday": cursor.strftime("%a"),
                   "fullDate": fmt_full_date(cursor),
               })
               cursor += datetime.timedelta(days=1)
 
-          days_spec_json = json.dumps(remaining_days, indent=2)
+          # =====================================================================
+          # STEP 1: Fetch verified schedules, rankings & TV channels from ESPN
+          # =====================================================================
+          ESPN_FEEDS = [
+              {
+                  "key": "cfb",
+                  "label": "College Football",
+                  "path": "football/college-football",
+                  "extra": "&groups=80&limit=120",
+                  "college": True,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/college-football/schedule",
+              },
+              {
+                  "key": "cbb",
+                  "label": "Men's College Basketball",
+                  "path": "basketball/mens-college-basketball",
+                  "extra": "&groups=50&limit=200",
+                  "college": True,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/mens-college-basketball/schedule",
+              },
+              {
+                  "key": "nfl",
+                  "label": "NFL",
+                  "path": "football/nfl",
+                  "extra": "",
+                  "college": False,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/nfl/schedule",
+              },
+              {
+                  "key": "nba",
+                  "label": "NBA",
+                  "path": "basketball/nba",
+                  "extra": "",
+                  "college": False,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/nba/schedule",
+              },
+              {
+                  "key": "mlb",
+                  "label": "MLB",
+                  "path": "baseball/mlb",
+                  "extra": "",
+                  "college": False,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/mlb/schedule",
+              },
+              {
+                  "key": "cbase",
+                  "label": "College Baseball",
+                  "path": "baseball/college-baseball",
+                  "extra": "&limit=100",
+                  "college": True,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/college-baseball/scoreboard",
+              },
+              {
+                  "key": "epl",
+                  "label": "Premier League",
+                  "path": "soccer/eng.1",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/eng.1",
+              },
+              {
+                  "key": "ucl",
+                  "label": "UEFA Champions League",
+                  "path": "soccer/uefa.champions",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/uefa.champions",
+              },
+              {
+                  "key": "uel",
+                  "label": "UEFA Europa League",
+                  "path": "soccer/uefa.europa",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/uefa.europa",
+              },
+              {
+                  "key": "fa",
+                  "label": "FA Cup",
+                  "path": "soccer/eng.fa",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/eng.fa",
+              },
+              {
+                  "key": "efl",
+                  "label": "Carabao Cup",
+                  "path": "soccer/eng.league_cup",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/eng.league_cup",
+              },
+              {
+                  "key": "mls",
+                  "label": "MLS",
+                  "path": "soccer/usa.1",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/usa.1",
+              },
+              {
+                  "key": "seriea",
+                  "label": "Serie A",
+                  "path": "soccer/ita.1",
+                  "extra": "",
+                  "college": False,
+                  "soccer": True,
+                  "web_url": "https://www.espn.com/soccer/schedule/_/league/ita.1",
+              },
+              {
+                  "key": "pga",
+                  "label": "PGA Tour Golf",
+                  "path": "golf/pga",
+                  "extra": "",
+                  "college": False,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/golf/schedule",
+              },
+              {
+                  "key": "f1",
+                  "label": "Formula 1",
+                  "path": "racing/f1",
+                  "extra": "",
+                  "college": False,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/f1/schedule",
+              },
+              {
+                  "key": "nhl",
+                  "label": "NHL",
+                  "path": "hockey/nhl",
+                  "extra": "",
+                  "college": False,
+                  "soccer": False,
+                  "web_url": "https://www.espn.com/nhl/schedule",
+              },
+          ]
 
-          prompt = f"""You are generating the JSON data block for a Personalized Multi-Sport Watch Grid for a viewer in Central Florida. All times MUST be Eastern ({tz_abbr}).
+          CORE_KEYWORDS = (
+              "florida", "gators", "liverpool", "reds", "cincinnati",
+              "orlando city", "roma", "orlando magic", "magic", "braves", "atlanta"
+          )
+          NATIONAL_NETWORKS = (
+              "ABC", "CBS", "NBC", "FOX", "ESPN", "ESPN2", "ESPNU", "FS1",
+              "TNT", "TBS", "TRU", "SEC", "BTN", "ACC", "CBSSN", "NFL",
+              "PRIME", "PEACOCK", "PARAMOUNT", "APPLE", "USA", "NBA TV", "MLB"
+          )
+
+          def fetch_json(url: str):
+              req = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "Mozilla/5.0 (WatchGridBot/1.0)"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except Exception:
+                  return None
+
+          def parse_broadcasts(comp: dict) -> str:
+              names = []
+              for b in comp.get("broadcasts") or []:
+                  for n in b.get("names") or []:
+                      if n and n not in names:
+                          names.append(n)
+              if not names:
+                  for gb in comp.get("geoBroadcasts") or []:
+                      media = (gb.get("media") or {}).get("shortName")
+                      if media and media not in names:
+                          names.append(media)
+              return " / ".join(names[:2]) if names else "TBD"
+
+          def parse_espn_feed_for_day(feed: dict, target_date: datetime.date):
+              # Skip NHL regular season (only monitor during Apr-Jun playoffs)
+              if feed["key"] == "nhl" and target_date.month not in (4, 5, 6):
+                  return []
+              # Skip College Baseball off-season (only Feb-Jun)
+              if feed["key"] == "cbase" and target_date.month not in (2, 3, 4, 5, 6):
+                  return []
+
+              ymd = target_date.strftime("%Y%m%d")
+              url = (
+                  f"https://site.api.espn.com/apis/site/v2/sports/"
+                  f"{feed['path']}/scoreboard?dates={ymd}{feed['extra']}"
+              )
+              data = fetch_json(url)
+              if not data:
+                  return []
+
+              results = []
+              for ev in data.get("events") or []:
+                  comps = ev.get("competitions") or []
+                  if not comps:
+                      continue
+                  comp = comps[0]
+
+                  # Special handling for multi-day Golf or F1 events
+                  if feed["key"] in ("pga", "f1"):
+                      ev_name = ev.get("name") or ev.get("shortName") or feed["label"]
+                      network = parse_broadcasts(comp)
+                      results.append({
+                          "sport": feed["label"],
+                          "matchup": ev_name,
+                          "time": "Check TV window",
+                          "network": network,
+                          "note": "",
+                          "score": 50,
+                          "source_label": f"ESPN {feed['label']} Schedule",
+                          "source_url": feed["web_url"],
+                      })
+                      continue
+
+                  raw_date = comp.get("date") or ev.get("date")
+                  if not raw_date:
+                      continue
+                  try:
+                      dt_utc = datetime.datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+                      dt_et = dt_utc.astimezone(ET)
+                  except Exception:
+                      continue
+
+                  # Ensure the event actually starts on target_date in Eastern Time
+                  if dt_et.date() != target_date:
+                      continue
+
+                  time_str = dt_et.strftime("%I:%M %p").lstrip("0")
+                  network = parse_broadcasts(comp)
+
+                  competitors = comp.get("competitors") or []
+                  if len(competitors) < 2:
+                      continue
+
+                  home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
+                  away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1])
+
+                  def fmt_team(c):
+                      team = c.get("team") or {}
+                      name = team.get("shortDisplayName") or team.get("displayName") or team.get("name") or "TBD"
+                      rank = (c.get("curatedRank") or {}).get("current")
+                      is_ranked = feed["college"] and isinstance(rank, int) and 1 <= rank <= 25
+                      prefix = f"#{rank} " if is_ranked else ""
+                      recs = c.get("records") or []
+                      rec_str = f" ({recs[0].get('summary')})" if recs and recs[0].get("summary") else ""
+                      return f"{prefix}{name}", is_ranked, name.lower(), rec_str
+
+                  home_label, home_ranked, home_lower, home_rec = fmt_team(home)
+                  away_label, away_ranked, away_lower, away_rec = fmt_team(away)
+
+                  if feed["soccer"]:
+                      matchup = f"{home_label} vs {away_label}"
+                  elif comp.get("neutralSite"):
+                      matchup = f"{away_label} vs {home_label}"
+                  else:
+                      matchup = f"{away_label} at {home_label}"
+
+                  notes_list = [
+                      n.get("headline", "")
+                      for n in (comp.get("notes") or [])
+                      if n.get("headline")
+                  ]
+                  note_text = "; ".join(notes_list)
+
+                  combined_lower = f"{home_lower} {away_lower} {note_text.lower()}"
+                  is_core = any(k in combined_lower for k in CORE_KEYWORDS)
+                  is_national_tv = any(net in network.upper() for net in NATIONAL_NETWORKS)
+
+                  # Relevance score so crowded CBB/CFB slates stay concise for Gemini
+                  rel_score = 0
+                  if is_core:
+                      rel_score += 100
+                  if home_ranked and away_ranked:
+                      rel_score += 60
+                  elif home_ranked or away_ranked:
+                      rel_score += 35
+                  if is_national_tv:
+                      rel_score += 20
+                  if note_text:
+                      rel_score += 15
+                  if feed["key"] in ("nfl", "ucl", "epl", "nba", "mlb", "mls"):
+                      rel_score += 20
+
+                  # For huge college slates, drop unranked non-core ESPN+/TBD games
+                  if feed["key"] in ("cbb", "cbase") and not is_core and not home_ranked and not away_ranked and not is_national_tv:
+                      continue
+
+                  results.append({
+                      "sport": feed["label"],
+                      "matchup": matchup,
+                      "records": f"{away_label}{away_rec} / {home_label}{home_rec}".strip(),
+                      "time": time_str,
+                      "network": network,
+                      "note": note_text,
+                      "score": rel_score,
+                      "source_label": f"ESPN {feed['label']} Schedule",
+                      "source_url": feed["web_url"],
+                  })
+
+              return results
+
+          schedule_by_day = {d["id"]: [] for d in remaining_days}
+          used_sources = {}
+
+          tasks = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+              for day_info in remaining_days:
+                  for feed in ESPN_FEEDS:
+                      fut = pool.submit(parse_espn_feed_for_day, feed, day_info["date_obj"])
+                      tasks.append((day_info["id"], fut))
+
+              for day_id, fut in tasks:
+                  events = fut.result() or []
+                  for ev in events:
+                      used_sources[ev["source_url"]] = ev["source_label"]
+                      schedule_by_day[day_id].append(ev)
+
+          # Keep top 55 most relevant verified events per day to keep prompt fast & clean
+          verified_schedule_text = []
+          for day_info in remaining_days:
+              day_id = day_info["id"]
+              evs = sorted(schedule_by_day[day_id], key=lambda x: (-x["score"], x["time"]))[:55]
+              verified_schedule_text.append(f"=== {day_info['fullDate']} ({day_id}) ===")
+              if not evs:
+                  verified_schedule_text.append("  (No qualifying events found in ESPN feeds)")
+              for ev in evs:
+                  extra = f" | Context: {ev['note']}" if ev["note"] else ""
+                  verified_schedule_text.append(
+                      f"  - [{ev['sport']}] {ev['matchup']} | {ev['time']} ET | {ev['network']}{extra}"
+                  )
+
+          schedule_dump = "\n".join(verified_schedule_text)
+          days_spec_clean = [
+              {
+                  "id": d["id"],
+                  "tabLabel": d["tabLabel"],
+                  "shortWeekday": d["shortWeekday"],
+                  "fullDate": d["fullDate"],
+              }
+              for d in remaining_days
+          ]
+          days_spec_json = json.dumps(days_spec_clean, indent=2)
+          sources_list = [
+              {"label": lbl, "url": url}
+              for url, lbl in sorted(used_sources.items(), key=lambda kv: kv[1])
+          ][:10]
+
+          # =====================================================================
+          # STEP 2: Ask Gemini (100% Free Tier, no paid search tool) to curate
+          # =====================================================================
+          prompt = f"""You are curating the JSON data block for a Personalized Multi-Sport Watch Grid for a viewer in Central Florida. All times are Eastern ({tz_abbr}).
 
           TODAY (Eastern): {fmt_full_date(today)}, {today.year}
           EDITION: {edition_name}
           FULL EDITION DATE RANGE: {date_range}
-          DAYS TO COVER (strictly these dates, in order; do NOT include past days or days outside this edition):
+          DAYS TO COVER (strictly these dates, in order):
           {days_spec_json}
 
-          RESEARCH & VERIFICATION REQUIREMENTS:
-          1. Use Google Search to verify REAL, LIVE schedules for every guaranteed team and major national event on each listed date.
-          2. Verify exact Eastern start times and confirmed TV networks or streaming services (use "TBD" only if genuinely unconfirmed).
-          3. Verify the latest official rankings:
-             - College football: CFP committee rankings once released, otherwise AP Top 25.
-             - College basketball: latest AP Top 25.
-             - Put "#N " before ranked college team names (e.g., "#12 Florida vs #8 Georgia"). Unranked teams get no number.
-          4. List each event ONCE, in the viewing window when it starts. Omit empty windows.
-          5. Never invent games, times, networks, or rankings.
+          VERIFIED LIVE SCHEDULES FROM ESPN (use ONLY events, times, rankings, and networks from this list — NEVER invent games, times, rankings, or channels):
+          {schedule_dump}
 
-          GUARANTEED TEAMS (must appear every time they play, placed in Priority 1, Priority 2, or Also On based on context):
-          1. Florida Gators football (highest priority; even a mediocre SEC game outranks a neutral #1 vs #2 matchup; Florida-Georgia is appointment viewing)
-          2. Florida Gators men's basketball (rises dramatically in SEC/NCAA tournaments)
-          3. Liverpool FC across all competitions (major personal priority)
-          4. Cincinnati Reds (major priority in playoff races)
-          5. Orlando City SC (major priority in playoffs and rivalry matches like Inter Miami / Atlanta)
+          CURATION & PRIORITIZATION RULES:
+          1. GUARANTEED TEAMS (if listed above on a given day, they MUST appear in Priority 1, Priority 2, or Also On):
+             - Florida Gators football (highest priority; even a mediocre SEC game outranks a neutral #1 vs #2 matchup; Florida-Georgia is appointment viewing)
+             - Florida Gators men's basketball (rises dramatically in SEC/NCAA tournaments)
+             - Liverpool FC across all competitions (major personal priority)
+             - Cincinnati Reds (major priority in playoff races)
+             - Orlando City SC (major priority in playoffs and rivalry matches like Inter Miami / Atlanta)
+          2. SECONDARY TEAMS (include when meaningful or schedule is quiet):
+             - AS Roma (derbies vs Lazio, European/important matches)
+             - Orlando Magic (playoffs/late-season/NBA Cup)
+             - Florida Gators baseball (big SEC series, rivalries, postseason, CWS)
+             - Atlanta Braves (important divisional/postseason games)
+          3. NATIONAL SPORTS (be selective — do NOT dump routine regular-season games):
+             - College Football (SEC premium, top-25/CFP/rivalries)
+             - College Basketball (SEC, top-25 clashes, major nonconference, tournaments)
+             - Soccer (Champions League knockouts/big matchups, top Premier League, MLS Cup playoffs)
+             - NFL (major national/playoff games; user does NOT have NFL Sunday Ticket — note local Orlando uncertainty for Sunday afternoon CBS/FOX games)
+             - MLB postseason, NBA playoffs/Finals/NBA Cup, Golf majors/Players/Ryder Cup/dramatic Sunday finishes, F1 title races, NHL playoff elimination games.
+          4. GRID FORMAT RULES:
+             - Use broad chronological viewing windows (Morning, Midday, Afternoon, Evening, Late Night — or split crowded windows like "6:30–7 PM" and "9–9:30 PM"). Omit empty windows.
+             - List each event ONLY ONCE, in the window when it starts.
+             - Keep "#N " before ranked college team names exactly as provided.
+             - Priority 1 is for main-TV-worthy events (leave empty [] on quiet windows rather than forcing a weak Priority 1).
+             - Broadcast access: User watches via YouTube TV and streaming services including Apple TV. Keep compelling events on extra services (like Paramount+ or Prime Video) at their true priority, and briefly note the extra subscription in the daily notes.
+          5. VIEWING NOTES RULES:
+             - 2 to 3 concise viewing notes per day explaining main-TV vs iPad choices, switching opportunities, and stakes.
+             - DO NOT include numeric Interest or National Importance scores in the notes.
+             - If a day has nothing worth listing, set "rows": [], "notes": [], and set "emptyNote" to one short sentence.
 
-          SECONDARY TEAMS & NATIONAL SPORTS:
-          - Secondary: AS Roma (derbies vs Lazio, European/important matches), Orlando Magic (playoffs/late-season), Florida Gators baseball (big SEC series, rivalries, postseason, CWS), Atlanta Braves (important divisional/postseason games).
-          - Monitor selectively: College Football (SEC premium, top-25/CFP/rivalries), College Basketball (SEC, major nonconference, tournaments), Soccer (Premier League big matches, Champions League knockouts, USA/World Cup, MLS Cup playoffs), NFL (major national/playoff games; user does NOT have NFL Sunday Ticket—note local Orlando uncertainty for Sunday afternoon CBS/FOX games), MLB postseason, NBA playoffs/Finals, Golf (all 4 men's majors, The Players, Ryder Cup, dramatic PGA Sunday finishes), selective F1/Grand Slam tennis semis & finals/NHL playoff elimination games/Olympics/Six Nations rugby.
-          - Broadcast access: User watches via YouTube TV and streaming services including Apple TV. Keep compelling events on extra services (like Paramount+ or Prime Video) at their true priority, and briefly note the extra subscription in the daily notes.
-
-          VIEWING NOTES RULES:
-          - 2 to 3 concise viewing notes per day explaining main-TV vs iPad choices, switching opportunities, and stakes.
-          - DO NOT include numeric Interest or National Importance scores in the notes.
-          - If a day has nothing worth listing, set "rows": [], "notes": [], and set "emptyNote" to one short sentence.
-
-          OUTPUT FORMAT:
-          Return ONLY valid JSON (no prose before or after) matching this exact schema:
+          Return ONLY valid JSON matching this exact schema:
           {{
             "edition": "{edition_name}",
             "dateRange": "{date_range}",
@@ -156,9 +520,6 @@ jobs:
                   "Concise viewing note without numeric ratings."
                 ]
               }}
-            ],
-            "sources": [
-              {{ "label": "Source description", "url": "https://example.com" }}
             ]
           }}
           """
@@ -167,33 +528,48 @@ jobs:
           if not api_key:
               sys.exit("Error: GEMINI_API_KEY secret is not set.")
 
-          model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
-          url = (
-              f"https://generativelanguage.googleapis.com/v1beta/models/"
-              f"{model}:generateContent"
-          )
+          primary_model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+          models_to_try = [primary_model]
+          for fallback in ("gemini-3.5-flash-lite", "gemini-3.6-flash"):
+              if fallback not in models_to_try:
+                  models_to_try.append(fallback)
 
           payload = {
               "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-              "tools": [{"googleSearch": {}}],
+              "generationConfig": {
+                  "responseMimeType": "application/json",
+                  "temperature": 0.2,
+              },
           }
 
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(payload).encode("utf-8"),
-              headers={
-                  "Content-Type": "application/json",
-                  "x-goog-api-key": api_key,
-              },
-              method="POST",
-          )
+          api_response = None
+          last_error = ""
+          for model in models_to_try:
+              url = (
+                  f"https://generativelanguage.googleapis.com/v1beta/models/"
+                  f"{model}:generateContent"
+              )
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={
+                      "Content-Type": "application/json",
+                      "x-goog-api-key": api_key,
+                  },
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      api_response = json.loads(resp.read().decode("utf-8"))
+                      print(f"Successfully curated watch grid using {model}.")
+                      break
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode("utf-8", errors="replace")
+                  last_error = f"{model} HTTP {e.code}: {body}"
+                  print(f"Model {model} returned HTTP {e.code}, trying fallback if available...")
 
-          try:
-              with urllib.request.urlopen(req, timeout=180) as resp:
-                  api_response = json.loads(resp.read().decode("utf-8"))
-          except urllib.error.HTTPError as e:
-              body = e.read().decode("utf-8", errors="replace")
-              sys.exit(f"Gemini API HTTP {e.code} error: {body}")
+          if not api_response:
+              sys.exit(f"Gemini API error: {last_error}")
 
           candidates = api_response.get("candidates") or []
           if not candidates:
@@ -202,43 +578,24 @@ jobs:
           parts = candidates[0].get("content", {}).get("parts") or []
           raw_text = "".join(p.get("text", "") for p in parts).strip()
 
-          # Strip markdown code fences if the model wrapped the JSON
-          ticks = "`" * 3
-          fence_match = re.search(ticks + r"(?:json)?\s*(\{.*\})\s*" + ticks, raw_text, re.DOTALL)
-          if fence_match:
-              json_str = fence_match.group(1)
-          else:
-              start_idx = raw_text.find("{")
-              end_idx = raw_text.rfind("}")
-              if start_idx == -1 or end_idx == -1:
-                  sys.exit(f"Could not locate JSON object in response:\n{raw_text[:1000]}")
-              json_str = raw_text[start_idx : end_idx + 1]
+          start_idx = raw_text.find("{")
+          end_idx = raw_text.rfind("}")
+          if start_idx == -1 or end_idx == -1:
+              sys.exit(f"Could not locate JSON object in response:\n{raw_text[:1000]}")
 
-          grid_data = json.loads(json_str)
+          grid_data = json.loads(raw_text[start_idx : end_idx + 1])
 
-          # Enforce exact metadata and timestamp
+          # Enforce exact metadata, timestamp, and verified ESPN sources
           grid_data["edition"] = edition_name
           grid_data["dateRange"] = date_range
           grid_data["timezoneNote"] = "All times Eastern"
           grid_data["lastUpdated"] = last_updated
+          grid_data["sources"] = sources_list or [
+              {"label": "ESPN Live Scoreboards & Schedules", "url": "https://www.espn.com/"}
+          ]
 
           if not isinstance(grid_data.get("days"), list) or not grid_data["days"]:
               sys.exit("Validation error: 'days' array is missing or empty.")
-
-          # Fallback: populate sources from Google Search grounding metadata if empty
-          if not grid_data.get("sources"):
-              grounding = candidates[0].get("groundingMetadata") or {}
-              chunks = grounding.get("groundingChunks") or []
-              fallback_sources = []
-              seen_urls = set()
-              for ch in chunks:
-                  web = ch.get("web") or {}
-                  uri = web.get("uri")
-                  title = web.get("title") or uri
-                  if uri and uri not in seen_urls:
-                      seen_urls.add(uri)
-                      fallback_sources.append({"label": title, "url": uri})
-              grid_data["sources"] = fallback_sources[:8]
 
           # Splice ONLY the JSON data block inside index.html
           html_path = "index.html"

@@ -85,28 +85,153 @@
        ===================================================================== -->
   <script id="watch-grid-data" type="application/json">
   
+  
   {
     "edition": "Midweek Sports Watch Grid",
     "dateRange": "Monday, Dec 7 – Wednesday, Dec 9",
     "timezoneNote": "All times Eastern",
-    "lastUpdated": "Updated Wed, Dec 9 · 3:04 PM EST",
+    "lastUpdated": "Updated Wed, Dec 9 · 3:12 PM EST",
     "days": [
       {
         "id": "2026-12-09",
         "tabLabel": "Today",
         "shortWeekday": "Wed",
         "fullDate": "Wednesday, December 9",
-        "emptyNote": "No qualifying events scheduled on this date in the live feeds.",
-        "rows": [],
+        "emptyNote": "",
+        "rows": [
+          {
+            "window": "Midday (12:45 PM)",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "Betis vs Como",
+                "time": "12:45 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "S Bratislava vs Shakhtar",
+                "time": "12:45 PM",
+                "network": "Paramount+"
+              }
+            ]
+          },
+          {
+            "window": "Afternoon (3:00 PM)",
+            "priority1": [
+              {
+                "matchup": "Liverpool vs FC Porto",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "priority2": [
+              {
+                "matchup": "Arsenal vs Real Madrid",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              },
+              {
+                "matchup": "Dortmund vs Inter Milan",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "PSV vs Atlético",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              },
+              {
+                "matchup": "Lens vs Bodo/Glimt",
+                "time": "3:00 PM",
+                "network": "CBSSN / Paramount+"
+              }
+            ]
+          },
+          {
+            "window": "Early Evening (6:00 – 6:30 PM)",
+            "priority1": [
+              {
+                "matchup": "West Virginia vs #23 Pitt",
+                "time": "6:00 PM",
+                "network": "ESPN2"
+              }
+            ],
+            "priority2": [
+              {
+                "matchup": "Michigan at Rutgers",
+                "time": "6:30 PM",
+                "network": "BTN"
+              }
+            ],
+            "alsoOn": []
+          },
+          {
+            "window": "Prime Time (7:00 – 8:30 PM)",
+            "priority1": [
+              {
+                "matchup": "#4 Michigan St at Maryland",
+                "time": "8:30 PM",
+                "network": "BTN"
+              }
+            ],
+            "priority2": [
+              {
+                "matchup": "Jacksonville at South Florida",
+                "time": "7:00 PM",
+                "network": "ESPN+"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "The Citadel at Georgia Tech",
+                "time": "7:00 PM",
+                "network": "ACC Network"
+              },
+              {
+                "matchup": "Coastal at East Carolina",
+                "time": "7:00 PM",
+                "network": "ESPNU / ESPN+"
+              }
+            ]
+          },
+          {
+            "window": "Late Night (10:00 PM)",
+            "priority1": [
+              {
+                "matchup": "#25 Utah State at #19 BYU",
+                "time": "10:00 PM",
+                "network": "FS1"
+              }
+            ],
+            "priority2": [
+              {
+                "matchup": "New Mexico St at Saint Mary's",
+                "time": "10:00 PM",
+                "network": "ESPN+"
+              }
+            ],
+            "alsoOn": []
+          }
+        ],
         "notes": [
-          "Quiet sports calendar today with no major games or guaranteed team matchups scheduled in Central Florida feeds."
+          "Liverpool takes priority on the main TV via Paramount+ at 3:00 PM, with the blockbuster Arsenal vs Real Madrid fixture serving as an ideal second-screen pairing.",
+          "College basketball takes over the evening slate, starting with the Backyard Brawl rivalry between West Virginia and #23 Pitt before fourth-ranked Michigan State visits Maryland on Big Ten Network.",
+          "Night owls get a ranked intrastate battle out west when #25 Utah State visits #19 BYU on FS1."
         ]
       }
     ],
     "sources": [
       {
-        "label": "ESPN Live Scoreboards & Schedules",
-        "url": "https://www.espn.com/"
+        "label": "ESPN Men's College Basketball Schedule",
+        "url": "https://www.espn.com/mens-college-basketball/schedule"
+      },
+      {
+        "label": "ESPN UEFA Champions League Schedule",
+        "url": "https://www.espn.com/soccer/schedule/_/league/uefa.champions"
       }
     ]
   }

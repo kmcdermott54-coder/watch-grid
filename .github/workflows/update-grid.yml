@@ -54,17 +54,11 @@ jobs:
           ET = ZoneInfo("America/New_York")
           now_et = datetime.datetime.now(ET)
           today = now_et.date()
-          weekday = today.weekday()  # 0=Mon .. 6=Sun
 
-          # Determine Midweek (Mon-Wed) vs Weekend (Thu-Sun) edition span
-          if weekday <= 2:
-              edition_name = "Midweek Sports Watch Grid"
-              edition_start = today - datetime.timedelta(days=weekday)
-              edition_end = edition_start + datetime.timedelta(days=2)
-          else:
-              edition_name = "Weekend Sports Watch Grid"
-              edition_start = today - datetime.timedelta(days=weekday - 3)
-              edition_end = edition_start + datetime.timedelta(days=3)
+          # Rolling 4-day window: today plus the next 3 days (always drops past days)
+          edition_name = "Sports Watch Grid"
+          edition_start = today
+          edition_end = today + datetime.timedelta(days=3)
 
           def fmt_short_date(d: datetime.date) -> str:
               return f"{d.strftime('%A, %b')} {d.day}"
@@ -80,9 +74,9 @@ jobs:
               f"{hour_12}:{now_et.strftime('%M %p')} {tz_abbr}"
           )
 
-          # Build exact remaining days in the current edition (dropping past days)
+          # Build the rolling 4-day list (Today + next 3 days)
           remaining_days = []
-          cursor = today
+          cursor = edition_start
           while cursor <= edition_end:
               remaining_days.append({
                   "id": cursor.isoformat(),
@@ -418,7 +412,7 @@ jobs:
           feeds_succeeded = 0
 
           tasks = []
-          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+          with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
               for day_info in remaining_days:
                   for feed in ESPN_FEEDS:
                       fut = pool.submit(parse_espn_feed_for_day, feed, day_info["date_obj"])
@@ -460,7 +454,7 @@ jobs:
                       f"  - [{ev['sport']}] {ev['matchup']} | {ev['time']} ET | {ev['network']}{extra}"
                   )
 
-          print(f"Total qualifying events collected across edition: {total_events_found}")
+          print(f"Total qualifying events collected across 4-day window: {total_events_found}")
           schedule_dump = "\n".join(verified_schedule_text)
           days_spec_clean = [
               {
@@ -484,8 +478,8 @@ jobs:
 
           TODAY (Eastern): {fmt_full_date(today)}, {today.year}
           EDITION: {edition_name}
-          FULL EDITION DATE RANGE: {date_range}
-          DAYS TO COVER (strictly these dates, in order):
+          ROLLING 4-DAY DATE RANGE: {date_range}
+          DAYS TO COVER (strictly these 4 dates, in order):
           {days_spec_json}
 
           VERIFIED LIVE SCHEDULES FROM ESPN (use ONLY events, times, rankings, and networks from this list — NEVER invent games, times, rankings, or channels):
@@ -503,17 +497,15 @@ jobs:
              - Orlando Magic (playoffs/late-season/NBA Cup)
              - Florida Gators baseball (big SEC series, rivalries, postseason, CWS)
              - Atlanta Braves (important divisional/postseason games)
-          3. NATIONAL SPORTS (be selective — do NOT dump routine regular-season games):
-             - College Football (SEC premium, top-25/CFP/rivalries)
-             - College Basketball (SEC, top-25 clashes, major nonconference, tournaments)
-             - Soccer (Champions League knockouts/big matchups, top Premier League, MLS Cup playoffs)
-             - NFL (major national/playoff games; user does NOT have NFL Sunday Ticket — note local Orlando uncertainty for Sunday afternoon CBS/FOX games)
-             - MLB postseason, NBA playoffs/Finals/NBA Cup, Golf majors/Players/Ryder Cup/dramatic Sunday finishes, F1 title races, NHL playoff elimination games.
+          3. NATIONAL SPORTS — BE STRICTLY SELECTIVE:
+             - Do NOT pad quiet evenings or empty columns with low-interest unranked games (e.g., buy games like Citadel at Georgia Tech, Jacksonville at USF, or routine unranked mid-major ESPN+ matchups) just to fill space.
+             - Only include neutral games that are genuinely compelling: ranked-vs-ranked clashes, top-15 teams in real tests, major rivalries, marquee Champions League/Premier League ties, NFL national/playoff games (user does NOT have NFL Sunday Ticket — note local Orlando uncertainty for Sunday afternoon CBS/FOX games), MLB postseason, NBA playoffs/Finals/NBA Cup, Golf majors/Players/Ryder Cup/dramatic Sunday finishes, F1 title races, or NHL playoff elimination games.
+             - A quiet weekday should produce a short, tight grid with only the genuinely worthwhile events.
           4. GRID FORMAT RULES:
              - Use broad chronological viewing windows (Morning, Midday, Afternoon, Evening, Late Night — or split crowded windows like "6:30–7 PM" and "9–9:30 PM"). Omit empty windows.
              - List each event ONLY ONCE, in the window when it starts.
              - Keep "#N " before ranked college team names exactly as provided.
-             - Priority 1 is for main-TV-worthy events (leave empty [] on quiet windows rather than forcing a weak Priority 1).
+             - Priority 1 is strictly for main-TV-worthy events. Leave priority1 as [] on quiet windows rather than forcing a weak recommendation into Priority 1.
              - Broadcast access: User watches via YouTube TV and streaming services including Apple TV. Keep compelling events on extra services (like Paramount+ or Prime Video) at their true priority, and briefly note the extra subscription in the daily notes.
           5. VIEWING NOTES RULES:
              - 2 to 3 concise viewing notes per day explaining main-TV vs iPad choices, switching opportunities, and stakes.

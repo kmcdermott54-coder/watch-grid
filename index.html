@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Midweek Sports Watch Grid</title>
+
+  <!-- Load Inter font for clean, compact editorial legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN (follows device light/dark preference via media strategy by default) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            accent: {
+              DEFAULT: '#E8451E',
+              dark: '#FF5A33',
+            },
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="bg-[#FAF9F6] text-stone-900 dark:bg-[#111214] dark:text-stone-100 font-sans antialiased selection:bg-accent/20 selection:text-accent min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       STICKY TOP TAB BAR
+       - Displays day tabs ("Today", "Wed", etc.) with orange-red active state
+       - Displays last-updated timestamp on wider screens (hidden on phones)
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#111214]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-4">
+      <nav id="day-tabs" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar" aria-label="Watch grid days">
+        <!-- Populated dynamically from the data block -->
+      </nav>
+      <div id="last-updated" class="hidden sm:block text-xs font-medium text-stone-500 dark:text-stone-400 whitespace-nowrap shrink-0">
+        <!-- Populated dynamically from the data block -->
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT AREA (One day at a time, beginning immediately with grid)
+       ===================================================================== -->
+  <main id="day-content" class="flex-1 w-full max-w-4xl mx-auto px-2.5 sm:px-6 pt-5 pb-10">
+    <!-- Active day headline, 4-column table, and numbered notes render here -->
+  </main>
+
+  <!-- =====================================================================
+       FOOTER (Edition name, full date range, Eastern time note, collapsible Sources)
+       ===================================================================== -->
+  <footer class="w-full max-w-4xl mx-auto px-3 sm:px-6 pb-10 pt-5 border-t border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+    <div id="footer-meta" class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-stone-600 dark:text-stone-300">
+      <!-- Populated dynamically -->
+    </div>
+
+    <details class="mt-3 group">
+      <summary class="cursor-pointer select-none inline-flex items-center gap-1.5 text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 transition-colors list-none py-1">
+        <svg class="w-3.5 h-3.5 transition-transform duration-150 group-open:rotate-90" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+        </svg>
+        <span class="font-medium">Sources</span>
+      </summary>
+      <ul id="sources-list" class="mt-2 pl-5 space-y-1 list-disc text-[11px] sm:text-xs text-stone-500 dark:text-stone-400">
+        <!-- Populated dynamically -->
+      </ul>
+    </details>
+  </footer>
+
+  <!-- =====================================================================
+       SEPARATE REFRESHABLE DATA BLOCK
+       Daily 4:44 AM ET refreshes replace ONLY this JSON script block.
+       Leave the HTML layout and rendering script untouched.
+       ===================================================================== -->
+  <script id="watch-grid-data" type="application/json">
+  {
+    "edition": "Midweek Sports Watch Grid",
+    "dateRange": "Monday, Dec 7 – Wednesday, Dec 9",
+    "timezoneNote": "All times Eastern",
+    "lastUpdated": "Updated Tue, Dec 8 · 4:44 AM ET",
+    "days": [
+      {
+        "id": "2026-12-08",
+        "tabLabel": "Today",
+        "shortWeekday": "Tue",
+        "fullDate": "Tuesday, December 8",
+        "emptyNote": "",
+        "rows": [
+          {
+            "window": "Afternoon",
+            "priority1": [
+              {
+                "matchup": "Barcelona vs Man City",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "priority2": [
+              {
+                "matchup": "AS Roma vs Sporting CP",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Aston Villa vs PSG",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ]
+          },
+          {
+            "window": "6:30–7 PM",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "#1 Houston vs Alabama",
+                "time": "6:30 PM",
+                "network": "ESPN"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Celtics at Hawks",
+                "time": "7:00 PM",
+                "network": "Prime Video"
+              },
+              {
+                "matchup": "#2 Illinois at Minnesota",
+                "time": "7:00 PM",
+                "network": "Peacock"
+              }
+            ]
+          },
+          {
+            "window": "9–9:30 PM",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "#6 Duke vs Georgia",
+                "time": "9:00 PM",
+                "network": "ESPN"
+              },
+              {
+                "matchup": "Spurs at Grizzlies",
+                "time": "9:30 PM",
+                "network": "Prime Video"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Purdue at Wisconsin",
+                "time": "9:00 PM",
+                "network": "NBCSN / Peacock"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Barcelona–Man City takes the main TV in the afternoon Champions League window with both clubs battling for top-eight automatic Round of 16 spots. Put AS Roma–Sporting CP on the iPad—Roma enters 23rd on 5 points and badly needs a home result at the Stadio Olimpico to stay alive for the knockout phase. (Note: Champions League requires Paramount+.)",
+          "None of your five guaranteed teams play Tuesday night, so the evening is a second-screen slate rather than a mandatory main-TV lock. #1 Houston–Alabama opens the Jimmy V Classic at Madison Square Garden with an SEC angle, while Celtics–Hawks is a single-elimination NBA Cup semifinal on Prime Video worth checking during breaks.",
+          "In the late window, #6 Duke–Georgia brings both SEC interest and a measuring stick against the Duke team that just beat Florida in Gainesville, while Spurs–Grizzlies on Prime Video is the more compelling NBA Cup semifinal—easy to pair TV and iPad and lean toward whichever stays tighter in the final five minutes."
+        ]
+      },
+      {
+        "id": "2026-12-09",
+        "tabLabel": "Wed",
+        "shortWeekday": "Wed",
+        "fullDate": "Wednesday, December 9",
+        "emptyNote": "",
+        "rows": [
+          {
+            "window": "Afternoon",
+            "priority1": [
+              {
+                "matchup": "Liverpool vs Porto",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "priority2": [
+              {
+                "matchup": "Arsenal vs Real Madrid",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Dortmund vs Inter",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ]
+          },
+          {
+            "window": "Evening",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "West Virginia vs #23 Pitt",
+                "time": "6:00 PM",
+                "network": "ESPN2"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Michigan at Rutgers",
+                "time": "6:30 PM",
+                "network": "BTN"
+              },
+              {
+                "matchup": "#4 Michigan State at Maryland",
+                "time": "8:30 PM",
+                "network": "BTN"
+              }
+            ]
+          },
+          {
+            "window": "Late Night",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "#25 Utah State at #19 BYU",
+                "time": "10:00 PM",
+                "network": "FS1"
+              }
+            ],
+            "alsoOn": []
+          }
+        ],
+        "notes": [
+          "Liverpool–Porto is the clear main-TV anchor of the day; Liverpool sits fifth in the Champions League table (12 points) and can virtually lock up a top-eight bye with a win at Anfield against 25th-place Porto. Run Arsenal–Real Madrid on the iPad—it is the marquee neutral match of Matchday 6 and an easy main-TV switch if Liverpool pulls away early. (Note: Champions League requires Paramount+.)",
+          "With no NBA games scheduled Wednesday and Florida basketball off until Saturday in Orlando, the evening slate is light. West Virginia–#23 Pitt offers genuine Backyard Brawl rivalry edge at 6:00 PM on ESPN2, while #4 Michigan State at Maryland is worth a late-second-half check if Maryland hangs close.",
+          "If you are still awake at 10:00 PM, #25 Utah State at #19 BYU on FS1 is the lone ranked-vs-ranked men's college basketball game of the day and a heated in-state rivalry in Provo."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "label": "AP Top 25 Men's College Basketball Poll (Dec 7, 2026) — AP News / CBS Sports",
+        "url": "https://apnews.com/article/college-basketball-rankings-0acd594b4b0e461428fded98bc1ae1cc"
+      },
+      {
+        "label": "UEFA Champions League 2026–27 Matchday 6 Fixtures & Standings — UEFA.com / FOX Sports",
+        "url": "https://www.uefa.com/uefachampionsleague/standings/"
+      },
+      {
+        "label": "2026 Emirates NBA Cup Semifinals Schedule & Prime Video Listings — NBA / DAZN",
+        "url": "https://www.dazn.com/en-US/news/basketball/the-nba-cup-semi-finals-preview-boston-celtics-altanta-hawks-memphis-grizzlies-san-antonio-spurs/i46dpyp460m1qa3nszfwpt9g"
+      },
+      {
+        "label": "Jimmy V Classic & Tuesday Dec 8 Men's Basketball TV Schedule — ESPN / Awful Announcing",
+        "url": "https://awfulannouncing.com/viewing-picks/november-8-2026-watch-the-jimmy-v-classic.html"
+      },
+      {
+        "label": "Wednesday Dec 9 Men's Basketball TV Listings — MSU, Pitt, Rutgers & FOX Sports",
+        "url": "https://msuspartans.com/news/2026/12/8/mens-basketball-no-4-michigan-states-plays-first-big-ten-conference-road-game-on-wednesday-at-maryland"
+      }
+    ]
+  }
+  </script>
+
+  <!-- =====================================================================
+       RENDERING & INTERACTION ENGINE
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Escapes HTML special characters to prevent markup injection.
+       */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * Formats a matchup string, styling college rankings (#N) in muted gray
+       * before the team name per the visual specification.
+       */
+      function formatMatchup(matchup) {
+        const safe = escapeHtml(matchup);
+        return safe.replace(/(#\d+)/g, '<span class="text-stone-400 dark:text-stone-500 font-semibold">$1</span>');
+      }
+
+      /**
+       * Formats a viewing note safely for HTML output.
+       */
+      function formatNote(noteText) {
+        return escapeHtml(noteText);
+      }
+
+      /**
+       * Renders a single priority cell (Priority 1, Priority 2, or Also On).
+       * Empty cells display a clean em dash.
+       */
+      function renderEntriesCell(entries) {
+        if (!Array.isArray(entries) || entries.length === 0) {
+          return '<span class="text-stone-300 dark:text-stone-600 select-none" aria-label="None">&mdash;</span>';
+        }
+
+        return entries
+          .map(function (item) {
+            return (
+              '<div class="leading-snug">' +
+                '<div class="font-bold text-[11px] sm:text-[13.5px] text-stone-900 dark:text-stone-100 break-words">' +
+                  formatMatchup(item.matchup) +
+                '</div>' +
+                '<div class="text-[10px] sm:text-xs text-stone-500 dark:text-stone-400 mt-0.5 leading-tight break-words">' +
+                  escapeHtml(item.time) + ' &middot; ' + escapeHtml(item.network) +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('<div class="my-2 sm:my-2.5 border-t border-stone-100 dark:border-stone-800/80"></div>');
+      }
+
+      /**
+       * Renders the active day's headline, true 4-column table, and numbered notes.
+       * Handles quiet days ("Nothing worth listing today") cleanly.
+       */
+      function renderDay(day) {
+        const container = document.getElementById('day-content');
+        if (!container || !day) return;
+
+        let html = '';
+
+        // Full date headline
+        html +=
+          '<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-50 mb-4 px-0.5">' +
+            escapeHtml(day.fullDate) +
+          '</h1>';
+
+        // Check for empty day
+        const hasRows = Array.isArray(day.rows) && day.rows.length > 0;
+
+        if (!hasRows) {
+          html +=
+            '<div class="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#181A1D] px-4 py-8 text-center">' +
+              '<p class="text-sm sm:text-base font-semibold text-stone-700 dark:text-stone-200">Nothing worth listing today</p>' +
+              (day.emptyNote
+                ? '<p class="mt-1.5 text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">' + formatNote(day.emptyNote) + '</p>'
+                : '') +
+            '</div>';
+        } else {
+          // True 4-column table that stays side-by-side on all screen sizes
+          html +=
+            '<div class="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#181A1D] overflow-hidden shadow-sm">' +
+              '<table class="w-full table-fixed border-collapse text-left">' +
+                '<thead>' +
+                  '<tr class="border-b border-stone-200 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-900/60">' +
+                    '<th scope="col" class="w-[17%] sm:w-[15%] px-1.5 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Window</th>' +
+                    '<th scope="col" class="w-[27.66%] sm:w-[28.33%] px-1.5 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-900 dark:text-stone-100">Priority 1</th>' +
+                    '<th scope="col" class="w-[27.66%] sm:w-[28.33%] px-1.5 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">Priority 2</th>' +
+                    '<th scope="col" class="w-[27.66%] sm:w-[28.33%] px-1.5 sm:px-3.5 py-2.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Also On</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-stone-200 dark:divide-stone-800">';
+
+          day.rows.forEach(function (row) {
+            html +=
+              '<tr class="align-top hover:bg-stone-50/60 dark:hover:bg-stone-800/30 transition-colors">' +
+                '<th scope="row" class="px-1.5 sm:px-3.5 py-3 text-[10px] sm:text-xs font-semibold text-stone-500 dark:text-stone-400 break-words">' +
+                  escapeHtml(row.window) +
+                '</th>' +
+                '<td class="px-1.5 sm:px-3.5 py-3 border-l border-stone-100 dark:border-stone-800/80">' +
+                  renderEntriesCell(row.priority1) +
+                '</td>' +
+                '<td class="px-1.5 sm:px-3.5 py-3 border-l border-stone-100 dark:border-stone-800/80">' +
+                  renderEntriesCell(row.priority2) +
+                '</td>' +
+                '<td class="px-1.5 sm:px-3.5 py-3 border-l border-stone-100 dark:border-stone-800/80">' +
+                  renderEntriesCell(row.alsoOn) +
+                '</td>' +
+              '</tr>';
+          });
+
+          html +=
+                '</tbody>' +
+              '</table>' +
+            '</div>';
+        }
+
+        // Day's viewing notes (numbered list headed with short weekday)
+        if (Array.isArray(day.notes) && day.notes.length > 0) {
+          html +=
+            '<section class="mt-6 px-0.5" aria-label="' + escapeHtml(day.shortWeekday) + ' notes">' +
+              '<h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">' +
+                escapeHtml(day.shortWeekday) + ' notes' +
+              '</h2>' +
+              '<ol class="space-y-3 list-decimal pl-5 text-[13.5px] sm:text-[15px] leading-relaxed text-stone-700 dark:text-stone-300 marker:font-semibold marker:text-stone-400 dark:marker:text-stone-500">';
+
+          day.notes.forEach(function (note) {
+            html += '<li>' + formatNote(note) + '</li>';
+          });
+
+          html +=
+              '</ol>' +
+            '</section>';
+        }
+
+        container.innerHTML = html;
+      }
+
+      /**
+       * Renders the sticky day tabs and attaches click/keyboard handlers.
+       */
+      function renderTabs(days, activeIndex, onSelect) {
+        const nav = document.getElementById('day-tabs');
+        if (!nav) return;
+
+        nav.innerHTML = '';
+
+        days.forEach(function (day, idx) {
+          const isActive = idx === activeIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          btn.textContent = day.tabLabel;
+
+          btn.className = isActive
+            ? 'relative px-3.5 sm:px-4 py-3 text-sm font-bold text-accent dark:text-accent-dark border-b-2 border-accent dark:border-accent-dark transition-colors focus:outline-none whitespace-nowrap'
+            : 'relative px-3.5 sm:px-4 py-3 text-sm font-medium text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border-b-2 border-transparent transition-colors focus:outline-none whitespace-nowrap';
+
+          btn.addEventListener('click', function () {
+            onSelect(idx);
+          });
+
+          nav.appendChild(btn);
+        });
+      }
+
+      /**
+       * Initializes the page from the JSON data block.
+       */
+      function init() {
+        try {
+          const rawEl = document.getElementById('watch-grid-data');
+          if (!rawEl) throw new Error('Watch grid data block not found.');
+
+          const data = JSON.parse(rawEl.textContent);
+          if (!data || !Array.isArray(data.days) || data.days.length === 0) {
+            throw new Error('Watch grid data contains no days.');
+          }
+
+          document.title = data.edition + ' · ' + data.dateRange;
+
+          // Last-updated timestamp (desktop/tablet only)
+          const updatedEl = document.getElementById('last-updated');
+          if (updatedEl && data.lastUpdated) {
+            updatedEl.textContent = data.lastUpdated;
+          }
+
+          // Footer metadata
+          const footerMeta = document.getElementById('footer-meta');
+          if (footerMeta) {
+            footerMeta.innerHTML =
+              '<span>' + escapeHtml(data.edition) + '</span>' +
+              '<span class="text-stone-300 dark:text-stone-600">&middot;</span>' +
+              '<span>' + escapeHtml(data.dateRange) + '</span>' +
+              '<span class="text-stone-300 dark:text-stone-600">&middot;</span>' +
+              '<span>' + escapeHtml(data.timezoneNote) + '</span>';
+          }
+
+          // Collapsible Sources list
+          const sourcesList = document.getElementById('sources-list');
+          if (sourcesList && Array.isArray(data.sources)) {
+            sourcesList.innerHTML = data.sources
+              .map(function (src) {
+                return (
+                  '<li>' +
+                    '<a href="' + escapeHtml(src.url) + '" target="_blank" rel="noopener noreferrer" class="hover:underline hover:text-stone-800 dark:hover:text-stone-200 transition-colors">' +
+                      escapeHtml(src.label) +
+                    '</a>' +
+                  '</li>'
+                );
+              })
+              .join('');
+          }
+
+          let currentIndex = 0;
+
+          function selectDay(idx) {
+            currentIndex = idx;
+            renderTabs(data.days, currentIndex, selectDay);
+            renderDay(data.days[currentIndex]);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+
+          selectDay(0);
+        } catch (err) {
+          const container = document.getElementById('day-content');
+          if (container) {
+            container.innerHTML =
+              '<div class="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300">' +
+                'Unable to load watch grid data: ' + escapeHtml(err.message) +
+              '</div>';
+          }
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

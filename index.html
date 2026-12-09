@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Midweek Sports Watch Grid</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Watch Grid" />
+  <meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+  <title>Sports Watch Grid</title>
 
   <!-- Load Inter font for clean, compact editorial legibility -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,6 +35,30 @@
       },
     };
   </script>
+
+  <!-- Mobile & iPhone polish (safe areas, smooth tab scrolling, crisp wrapping) -->
+  <style>
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .mobile-safe-top {
+      padding-top: env(safe-area-inset-top);
+    }
+    .mobile-safe-bottom {
+      padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+    }
+  </style>
 </head>
 
 <body class="bg-[#FAF9F6] text-stone-900 dark:bg-[#111214] dark:text-stone-100 font-sans antialiased selection:bg-accent/20 selection:text-accent min-h-screen flex flex-col">
@@ -39,7 +68,7 @@
        - Displays day tabs ("Today", "Wed", etc.) with orange-red active state
        - Displays last-updated timestamp on wider screens (hidden on phones)
        ===================================================================== -->
-  <header class="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#111214]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
+  <header class="sticky top-0 z-30 mobile-safe-top bg-[#FAF9F6]/95 dark:bg-[#111214]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800">
     <div class="max-w-4xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-4">
       <nav id="day-tabs" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar" aria-label="Watch grid days">
         <!-- Populated dynamically from the data block -->
@@ -60,7 +89,7 @@
   <!-- =====================================================================
        FOOTER (Edition name, full date range, Eastern time note, collapsible Sources)
        ===================================================================== -->
-  <footer class="w-full max-w-4xl mx-auto px-3 sm:px-6 pb-10 pt-5 border-t border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
+  <footer class="w-full max-w-4xl mx-auto px-3 sm:px-6 mobile-safe-bottom pt-5 border-t border-stone-200 dark:border-stone-800 text-xs text-stone-500 dark:text-stone-400">
     <div id="footer-meta" class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-stone-600 dark:text-stone-300">
       <!-- Populated dynamically -->
     </div>
@@ -84,44 +113,108 @@
        Leave the HTML layout and rendering script untouched.
        ===================================================================== -->
   <script id="watch-grid-data" type="application/json">
-  
-  
   {
     "edition": "Midweek Sports Watch Grid",
     "dateRange": "Monday, Dec 7 – Wednesday, Dec 9",
     "timezoneNote": "All times Eastern",
-    "lastUpdated": "Updated Wed, Dec 9 · 3:12 PM EST",
+    "lastUpdated": "Updated Tue, Dec 8 · 4:44 AM ET",
     "days": [
       {
-        "id": "2026-12-09",
+        "id": "2026-12-08",
         "tabLabel": "Today",
-        "shortWeekday": "Wed",
-        "fullDate": "Wednesday, December 9",
+        "shortWeekday": "Tue",
+        "fullDate": "Tuesday, December 8",
         "emptyNote": "",
         "rows": [
           {
-            "window": "Midday (12:45 PM)",
-            "priority1": [],
+            "window": "Afternoon",
+            "priority1": [
+              {
+                "matchup": "Barcelona vs Man City",
+                "time": "3:00 PM",
+                "network": "Paramount+"
+              }
+            ],
             "priority2": [
               {
-                "matchup": "Betis vs Como",
-                "time": "12:45 PM",
+                "matchup": "AS Roma vs Sporting CP",
+                "time": "3:00 PM",
                 "network": "Paramount+"
               }
             ],
             "alsoOn": [
               {
-                "matchup": "S Bratislava vs Shakhtar",
-                "time": "12:45 PM",
+                "matchup": "Aston Villa vs PSG",
+                "time": "3:00 PM",
                 "network": "Paramount+"
               }
             ]
           },
           {
-            "window": "Afternoon (3:00 PM)",
+            "window": "6:30–7 PM",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "#1 Houston vs Alabama",
+                "time": "6:30 PM",
+                "network": "ESPN"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Celtics at Hawks",
+                "time": "7:00 PM",
+                "network": "Prime Video"
+              },
+              {
+                "matchup": "#2 Illinois at Minnesota",
+                "time": "7:00 PM",
+                "network": "Peacock"
+              }
+            ]
+          },
+          {
+            "window": "9–9:30 PM",
+            "priority1": [],
+            "priority2": [
+              {
+                "matchup": "#6 Duke vs Georgia",
+                "time": "9:00 PM",
+                "network": "ESPN"
+              },
+              {
+                "matchup": "Spurs at Grizzlies",
+                "time": "9:30 PM",
+                "network": "Prime Video"
+              }
+            ],
+            "alsoOn": [
+              {
+                "matchup": "Purdue at Wisconsin",
+                "time": "9:00 PM",
+                "network": "NBCSN / Peacock"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          "Barcelona–Man City takes the main TV in the afternoon Champions League window with both clubs battling for top-eight automatic Round of 16 spots. Put AS Roma–Sporting CP on the iPad—Roma enters 23rd on 5 points and badly needs a home result at the Stadio Olimpico to stay alive for the knockout phase. (Note: Champions League requires Paramount+.)",
+          "None of your five guaranteed teams play Tuesday night, so the evening is a second-screen slate rather than a mandatory main-TV lock. #1 Houston–Alabama opens the Jimmy V Classic at Madison Square Garden with an SEC angle, while Celtics–Hawks is a single-elimination NBA Cup semifinal on Prime Video worth checking during breaks.",
+          "In the late window, #6 Duke–Georgia brings both SEC interest and a measuring stick against the Duke team that just beat Florida in Gainesville, while Spurs–Grizzlies on Prime Video is the more compelling NBA Cup semifinal—easy to pair TV and iPad and lean toward whichever stays tighter in the final five minutes."
+        ]
+      },
+      {
+        "id": "2026-12-09",
+        "tabLabel": "Wed",
+        "shortWeekday": "Wed",
+        "fullDate": "Wednesday, December 9",
+        "emptyNote": "",
+        "rows": [
+          {
+            "window": "Afternoon",
             "priority1": [
               {
-                "matchup": "Liverpool vs FC Porto",
+                "matchup": "Liverpool vs Porto",
                 "time": "3:00 PM",
                 "network": "Paramount+"
               }
@@ -131,107 +224,79 @@
                 "matchup": "Arsenal vs Real Madrid",
                 "time": "3:00 PM",
                 "network": "Paramount+"
-              },
-              {
-                "matchup": "Dortmund vs Inter Milan",
-                "time": "3:00 PM",
-                "network": "Paramount+"
               }
             ],
             "alsoOn": [
               {
-                "matchup": "PSV vs Atlético",
+                "matchup": "Dortmund vs Inter",
                 "time": "3:00 PM",
                 "network": "Paramount+"
-              },
-              {
-                "matchup": "Lens vs Bodo/Glimt",
-                "time": "3:00 PM",
-                "network": "CBSSN / Paramount+"
               }
             ]
           },
           {
-            "window": "Early Evening (6:00 – 6:30 PM)",
-            "priority1": [
+            "window": "Evening",
+            "priority1": [],
+            "priority2": [
               {
                 "matchup": "West Virginia vs #23 Pitt",
                 "time": "6:00 PM",
                 "network": "ESPN2"
               }
             ],
-            "priority2": [
+            "alsoOn": [
               {
                 "matchup": "Michigan at Rutgers",
                 "time": "6:30 PM",
                 "network": "BTN"
-              }
-            ],
-            "alsoOn": []
-          },
-          {
-            "window": "Prime Time (7:00 – 8:30 PM)",
-            "priority1": [
-              {
-                "matchup": "#4 Michigan St at Maryland",
-                "time": "8:30 PM",
-                "network": "BTN"
-              }
-            ],
-            "priority2": [
-              {
-                "matchup": "Jacksonville at South Florida",
-                "time": "7:00 PM",
-                "network": "ESPN+"
-              }
-            ],
-            "alsoOn": [
-              {
-                "matchup": "The Citadel at Georgia Tech",
-                "time": "7:00 PM",
-                "network": "ACC Network"
               },
               {
-                "matchup": "Coastal at East Carolina",
-                "time": "7:00 PM",
-                "network": "ESPNU / ESPN+"
+                "matchup": "#4 Michigan State at Maryland",
+                "time": "8:30 PM",
+                "network": "BTN"
               }
             ]
           },
           {
-            "window": "Late Night (10:00 PM)",
-            "priority1": [
+            "window": "Late Night",
+            "priority1": [],
+            "priority2": [
               {
                 "matchup": "#25 Utah State at #19 BYU",
                 "time": "10:00 PM",
                 "network": "FS1"
               }
             ],
-            "priority2": [
-              {
-                "matchup": "New Mexico St at Saint Mary's",
-                "time": "10:00 PM",
-                "network": "ESPN+"
-              }
-            ],
             "alsoOn": []
           }
         ],
         "notes": [
-          "Liverpool takes priority on the main TV via Paramount+ at 3:00 PM, with the blockbuster Arsenal vs Real Madrid fixture serving as an ideal second-screen pairing.",
-          "College basketball takes over the evening slate, starting with the Backyard Brawl rivalry between West Virginia and #23 Pitt before fourth-ranked Michigan State visits Maryland on Big Ten Network.",
-          "Night owls get a ranked intrastate battle out west when #25 Utah State visits #19 BYU on FS1."
+          "Liverpool–Porto is the clear main-TV anchor of the day; Liverpool sits fifth in the Champions League table (12 points) and can virtually lock up a top-eight bye with a win at Anfield against 25th-place Porto. Run Arsenal–Real Madrid on the iPad—it is the marquee neutral match of Matchday 6 and an easy main-TV switch if Liverpool pulls away early. (Note: Champions League requires Paramount+.)",
+          "With no NBA games scheduled Wednesday and Florida basketball off until Saturday in Orlando, the evening slate is light. West Virginia–#23 Pitt offers genuine Backyard Brawl rivalry edge at 6:00 PM on ESPN2, while #4 Michigan State at Maryland is worth a late-second-half check if Maryland hangs close.",
+          "If you are still awake at 10:00 PM, #25 Utah State at #19 BYU on FS1 is the lone ranked-vs-ranked men's college basketball game of the day and a heated in-state rivalry in Provo."
         ]
       }
     ],
     "sources": [
       {
-        "label": "ESPN Men's College Basketball Schedule",
-        "url": "https://www.espn.com/mens-college-basketball/schedule"
+        "label": "AP Top 25 Men's College Basketball Poll (Dec 7, 2026) — AP News / CBS Sports",
+        "url": "https://apnews.com/article/college-basketball-rankings-0acd594b4b0e461428fded98bc1ae1cc"
       },
       {
-        "label": "ESPN UEFA Champions League Schedule",
-        "url": "https://www.espn.com/soccer/schedule/_/league/uefa.champions"
+        "label": "UEFA Champions League 2026–27 Matchday 6 Fixtures & Standings — UEFA.com / FOX Sports",
+        "url": "https://www.uefa.com/uefachampionsleague/standings/"
+      },
+      {
+        "label": "2026 Emirates NBA Cup Semifinals Schedule & Prime Video Listings — NBA / DAZN",
+        "url": "https://www.dazn.com/en-US/news/basketball/the-nba-cup-semi-finals-preview-boston-celtics-altanta-hawks-memphis-grizzlies-san-antonio-spurs/i46dpyp460m1qa3nszfwpt9g"
+      },
+      {
+        "label": "Jimmy V Classic & Tuesday Dec 8 Men's Basketball TV Schedule — ESPN / Awful Announcing",
+        "url": "https://awfulannouncing.com/viewing-picks/november-8-2026-watch-the-jimmy-v-classic.html"
+      },
+      {
+        "label": "Wednesday Dec 9 Men's Basketball TV Listings — MSU, Pitt, Rutgers & FOX Sports",
+        "url": "https://msuspartans.com/news/2026/12/8/mens-basketball-no-4-michigan-states-plays-first-big-ten-conference-road-game-on-wednesday-at-maryland"
       }
     ]
   }
@@ -259,10 +324,12 @@
       /**
        * Formats a matchup string, styling college rankings (#N) in muted gray
        * before the team name per the visual specification.
+       * Matches only at start-of-string or after whitespace so HTML entities
+       * like &#39; (apostrophes in "Saint Mary's") are never mistakenly styled.
        */
       function formatMatchup(matchup) {
         const safe = escapeHtml(matchup);
-        return safe.replace(/(#\d+)/g, '<span class="text-stone-400 dark:text-stone-500 font-semibold">$1</span>');
+        return safe.replace(/(^|\s)(#\d+)\b/g, '$1<span class="text-stone-400 dark:text-stone-500 font-semibold">$2</span>');
       }
 
       /**
@@ -402,8 +469,8 @@
           btn.textContent = day.tabLabel;
 
           btn.className = isActive
-            ? 'relative px-3.5 sm:px-4 py-3 text-sm font-bold text-accent dark:text-accent-dark border-b-2 border-accent dark:border-accent-dark transition-colors focus:outline-none whitespace-nowrap'
-            : 'relative px-3.5 sm:px-4 py-3 text-sm font-medium text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border-b-2 border-transparent transition-colors focus:outline-none whitespace-nowrap';
+            ? 'relative min-h-[44px] px-3.5 sm:px-4 py-2.5 text-sm font-bold text-accent dark:text-accent-dark border-b-2 border-accent dark:border-accent-dark transition-colors focus:outline-none whitespace-nowrap'
+            : 'relative min-h-[44px] px-3.5 sm:px-4 py-2.5 text-sm font-medium text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border-b-2 border-transparent transition-colors focus:outline-none whitespace-nowrap';
 
           btn.addEventListener('click', function () {
             onSelect(idx);

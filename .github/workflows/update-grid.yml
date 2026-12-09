@@ -1,323 +1,304 @@
-==============================================================================
-
-Personalized Multi-Sport Watch Grid — Daily 4:44 AM Eastern Auto-Updater
-
-Place this file on GitHub at: .github/workflows/update-grid.yml
-
-Required GitHub Secret:
-
-- GEMINI_API_KEY   (free key from https://aistudio.google.com/apikey)
-
-Optional GitHub Secret:
-
-- NTFY_TOPIC       (unique topic name for free phone alerts via ntfy.sh)
-
-Optional GitHub Variable:
-
-- GEMINI_MODEL     (defaults to gemini-3.8-flash; e.g., gemini-4-hydrogen)
-
-==============================================================================
-
 name: Update Sports Watch Grid
 
 on:
-schedule:
-# Runs at 4:44 AM EDT (UTC-4) and 4:44 AM EST (UTC-5).
-# The DST guard step below ensures only the real 4:44 AM Eastern run executes.
-- cron: '44 8 * * *'
-- cron: '44 9 * * *'
-
-Allows triggering a test run manually anytime from the GitHub Actions tab.
-
-workflow_dispatch:
+  schedule:
+    # Runs at 4:44 AM EDT (UTC-4) and 4:44 AM EST (UTC-5).
+    # The DST guard step below ensures only the real 4:44 AM Eastern run executes.
+    - cron: '44 8 * * *'
+    - cron: '44 9 * * *'
+  workflow_dispatch:
 
 permissions:
-contents: write
+  contents: write
 
 jobs:
-refresh-grid:
-runs-on: ubuntu-latest
+  refresh-grid:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Check Eastern Time (DST Guard)
-    id: tz_guard
-    run: |
-      if [ "${{ github.event_name }}" = "schedule" ]; then
-        ET_HOUR=$(TZ="America/New_York" date +%H)
-        echo "Current Eastern hour: $ET_HOUR"
-        if [ "$ET_HOUR" != "04" ]; then
-          echo "Skipping run (not 4 AM Eastern due to Daylight Saving Time)."
-          echo "should_run=false" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-      fi
-      echo "should_run=true" >> "$GITHUB_OUTPUT"
+    steps:
+      - name: Check Eastern Time (DST Guard)
+        id: tz_guard
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ET_HOUR=$(TZ="America/New_York" date +%H)
+            echo "Current Eastern hour: $ET_HOUR"
+            if [ "$ET_HOUR" != "04" ]; then
+              echo "Skipping run (not 4 AM Eastern due to Daylight Saving Time)."
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
 
-  - name: Checkout repository
-    if: steps.tz_guard.outputs.should_run == 'true'
-    uses: actions/checkout@v4
+      - name: Checkout repository
+        if: steps.tz_guard.outputs.should_run == 'true'
+        uses: actions/checkout@v4
 
-  - name: Refresh watch grid JSON via Gemini API with Google Search
-    if: steps.tz_guard.outputs.should_run == 'true'
-    env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
-    run: |
-      python3 - <<'PY'
-      import datetime
-      import json
-      import os
-      import re
-      import sys
-      import urllib.error
-      import urllib.request
-      from zoneinfo import ZoneInfo
+      - name: Refresh watch grid JSON via Gemini API with Google Search
+        if: steps.tz_guard.outputs.should_run == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+          from zoneinfo import ZoneInfo
 
-      ET = ZoneInfo("America/New_York")
-      now_et = datetime.datetime.now(ET)
-      today = now_et.date()
-      weekday = today.weekday()  # 0=Mon .. 6=Sun
+          ET = ZoneInfo("America/New_York")
+          now_et = datetime.datetime.now(ET)
+          today = now_et.date()
+          weekday = today.weekday()  # 0=Mon .. 6=Sun
 
-      # Determine Midweek (Mon-Wed) vs Weekend (Thu-Sun) edition span
-      if weekday <= 2:
-          edition_name = "Midweek Sports Watch Grid"
-          edition_start = today - datetime.timedelta(days=weekday)
-          edition_end = edition_start + datetime.timedelta(days=2)
-      else:
-          edition_name = "Weekend Sports Watch Grid"
-          edition_start = today - datetime.timedelta(days=weekday - 3)
-          edition_end = edition_start + datetime.timedelta(days=3)
+          # Determine Midweek (Mon-Wed) vs Weekend (Thu-Sun) edition span
+          if weekday <= 2:
+              edition_name = "Midweek Sports Watch Grid"
+              edition_start = today - datetime.timedelta(days=weekday)
+              edition_end = edition_start + datetime.timedelta(days=2)
+          else:
+              edition_name = "Weekend Sports Watch Grid"
+              edition_start = today - datetime.timedelta(days=weekday - 3)
+              edition_end = edition_start + datetime.timedelta(days=3)
 
-      def fmt_short_date(d: datetime.date) -> str:
-          return f"{d.strftime('%A, %b')} {d.day}"
+          def fmt_short_date(d: datetime.date) -> str:
+              return f"{d.strftime('%A, %b')} {d.day}"
 
-      def fmt_full_date(d: datetime.date) -> str:
-          return f"{d.strftime('%A, %B')} {d.day}"
+          def fmt_full_date(d: datetime.date) -> str:
+              return f"{d.strftime('%A, %B')} {d.day}"
 
-      date_range = f"{fmt_short_date(edition_start)} – {fmt_short_date(edition_end)}"
-      tz_abbr = now_et.strftime("%Z") or "ET"
-      hour_12 = now_et.strftime("%I").lstrip("0") or "12"
-      last_updated = (
-          f"Updated {now_et.strftime('%a, %b')} {now_et.day} · "
-          f"{hour_12}:{now_et.strftime('%M %p')} {tz_abbr}"
-      )
+          date_range = f"{fmt_short_date(edition_start)} – {fmt_short_date(edition_end)}"
+          tz_abbr = now_et.strftime("%Z") or "ET"
+          hour_12 = now_et.strftime("%I").lstrip("0") or "12"
+          last_updated = (
+              f"Updated {now_et.strftime('%a, %b')} {now_et.day} · "
+              f"{hour_12}:{now_et.strftime('%M %p')} {tz_abbr}"
+          )
 
-      # Build exact remaining days in the current edition (dropping past days)
-      remaining_days = []
-      cursor = today
-      while cursor <= edition_end:
-          remaining_days.append({
-              "id": cursor.isoformat(),
-              "tabLabel": "Today" if cursor == today else cursor.strftime("%a"),
-              "shortWeekday": cursor.strftime("%a"),
-              "fullDate": fmt_full_date(cursor),
-          })
-          cursor += datetime.timedelta(days=1)
+          # Build exact remaining days in the current edition (dropping past days)
+          remaining_days = []
+          cursor = today
+          while cursor <= edition_end:
+              remaining_days.append({
+                  "id": cursor.isoformat(),
+                  "tabLabel": "Today" if cursor == today else cursor.strftime("%a"),
+                  "shortWeekday": cursor.strftime("%a"),
+                  "fullDate": fmt_full_date(cursor),
+              })
+              cursor += datetime.timedelta(days=1)
 
-      days_spec_json = json.dumps(remaining_days, indent=2)
+          days_spec_json = json.dumps(remaining_days, indent=2)
 
-      prompt = f"""You are generating the JSON data block for a Personalized Multi-Sport Watch Grid for a viewer in Central Florida. All times MUST be Eastern ({tz_abbr}).
+          prompt = f"""You are generating the JSON data block for a Personalized Multi-Sport Watch Grid for a viewer in Central Florida. All times MUST be Eastern ({tz_abbr}).
 
-      TODAY (Eastern): {fmt_full_date(today)}, {today.year}
-      EDITION: {edition_name}
-      FULL EDITION DATE RANGE: {date_range}
-      DAYS TO COVER (strictly these dates, in order; do NOT include past days or days outside this edition):
-      {days_spec_json}
+          TODAY (Eastern): {fmt_full_date(today)}, {today.year}
+          EDITION: {edition_name}
+          FULL EDITION DATE RANGE: {date_range}
+          DAYS TO COVER (strictly these dates, in order; do NOT include past days or days outside this edition):
+          {days_spec_json}
 
-      RESEARCH & VERIFICATION REQUIREMENTS:
-      1. Use Google Search to verify REAL, LIVE schedules for every guaranteed team and major national event on each listed date.
-      2. Verify exact Eastern start times and confirmed TV networks or streaming services (use "TBD" only if genuinely unconfirmed).
-      3. Verify the latest official rankings:
-         - College football: CFP committee rankings once released, otherwise AP Top 25.
-         - College basketball: latest AP Top 25.
-         - Put "#N " before ranked college team names (e.g., "#12 Florida vs #8 Georgia"). Unranked teams get no number.
-      4. List each event ONCE, in the viewing window when it starts. Omit empty windows.
-      5. Never invent games, times, networks, or rankings.
+          RESEARCH & VERIFICATION REQUIREMENTS:
+          1. Use Google Search to verify REAL, LIVE schedules for every guaranteed team and major national event on each listed date.
+          2. Verify exact Eastern start times and confirmed TV networks or streaming services (use "TBD" only if genuinely unconfirmed).
+          3. Verify the latest official rankings:
+             - College football: CFP committee rankings once released, otherwise AP Top 25.
+             - College basketball: latest AP Top 25.
+             - Put "#N " before ranked college team names (e.g., "#12 Florida vs #8 Georgia"). Unranked teams get no number.
+          4. List each event ONCE, in the viewing window when it starts. Omit empty windows.
+          5. Never invent games, times, networks, or rankings.
 
-      GUARANTEED TEAMS (must appear every time they play, placed in Priority 1, Priority 2, or Also On based on context):
-      1. Florida Gators football (highest priority; even a mediocre SEC game outranks a neutral #1 vs #2 matchup; Florida-Georgia is appointment viewing)
-      2. Florida Gators men's basketball (rises dramatically in SEC/NCAA tournaments)
-      3. Liverpool FC across all competitions (major personal priority)
-      4. Cincinnati Reds (major priority in playoff races)
-      5. Orlando City SC (major priority in playoffs and rivalry matches like Inter Miami / Atlanta)
+          GUARANTEED TEAMS (must appear every time they play, placed in Priority 1, Priority 2, or Also On based on context):
+          1. Florida Gators football (highest priority; even a mediocre SEC game outranks a neutral #1 vs #2 matchup; Florida-Georgia is appointment viewing)
+          2. Florida Gators men's basketball (rises dramatically in SEC/NCAA tournaments)
+          3. Liverpool FC across all competitions (major personal priority)
+          4. Cincinnati Reds (major priority in playoff races)
+          5. Orlando City SC (major priority in playoffs and rivalry matches like Inter Miami / Atlanta)
 
-      SECONDARY TEAMS & NATIONAL SPORTS:
-      - Secondary: AS Roma (derbies vs Lazio, European/important matches), Orlando Magic (playoffs/late-season), Florida Gators baseball (big SEC series, rivalries, postseason, CWS), Atlanta Braves (important divisional/postseason games).
-      - Monitor selectively: College Football (SEC premium, top-25/CFP/rivalries), College Basketball (SEC, major nonconference, tournaments), Soccer (Premier League big matches, Champions League knockouts, USA/World Cup, MLS Cup playoffs), NFL (major national/playoff games; user does NOT have NFL Sunday Ticket—note local Orlando uncertainty for Sunday afternoon CBS/FOX games), MLB postseason, NBA playoffs/Finals, Golf (all 4 men's majors, The Players, Ryder Cup, dramatic PGA Sunday finishes), selective F1/Grand Slam tennis semis & finals/NHL playoff elimination games/Olympics/Six Nations rugby.
-      - Broadcast access: User watches via YouTube TV and streaming services including Apple TV. Keep compelling events on extra services (like Paramount+ or Prime Video) at their true priority, and briefly note the extra subscription in the daily notes.
+          SECONDARY TEAMS & NATIONAL SPORTS:
+          - Secondary: AS Roma (derbies vs Lazio, European/important matches), Orlando Magic (playoffs/late-season), Florida Gators baseball (big SEC series, rivalries, postseason, CWS), Atlanta Braves (important divisional/postseason games).
+          - Monitor selectively: College Football (SEC premium, top-25/CFP/rivalries), College Basketball (SEC, major nonconference, tournaments), Soccer (Premier League big matches, Champions League knockouts, USA/World Cup, MLS Cup playoffs), NFL (major national/playoff games; user does NOT have NFL Sunday Ticket—note local Orlando uncertainty for Sunday afternoon CBS/FOX games), MLB postseason, NBA playoffs/Finals, Golf (all 4 men's majors, The Players, Ryder Cup, dramatic PGA Sunday finishes), selective F1/Grand Slam tennis semis & finals/NHL playoff elimination games/Olympics/Six Nations rugby.
+          - Broadcast access: User watches via YouTube TV and streaming services including Apple TV. Keep compelling events on extra services (like Paramount+ or Prime Video) at their true priority, and briefly note the extra subscription in the daily notes.
 
-      VIEWING NOTES RULES:
-      - 2 to 3 concise viewing notes per day explaining main-TV vs iPad choices, switching opportunities, and stakes.
-      - DO NOT include numeric Interest or National Importance scores in the notes.
-      - If a day has nothing worth listing, set "rows": [], "notes": [], and set "emptyNote" to one short sentence.
+          VIEWING NOTES RULES:
+          - 2 to 3 concise viewing notes per day explaining main-TV vs iPad choices, switching opportunities, and stakes.
+          - DO NOT include numeric Interest or National Importance scores in the notes.
+          - If a day has nothing worth listing, set "rows": [], "notes": [], and set "emptyNote" to one short sentence.
 
-      OUTPUT FORMAT:
-      Return ONLY valid JSON (no prose before or after) matching this exact schema:
-      {{
-        "edition": "{edition_name}",
-        "dateRange": "{date_range}",
-        "timezoneNote": "All times Eastern",
-        "lastUpdated": "{last_updated}",
-        "days": [
+          OUTPUT FORMAT:
+          Return ONLY valid JSON (no prose before or after) matching this exact schema:
           {{
-            "id": "YYYY-MM-DD",
-            "tabLabel": "Today",
-            "shortWeekday": "Wed",
-            "fullDate": "Wednesday, December 9",
-            "emptyNote": "",
-            "rows": [
+            "edition": "{edition_name}",
+            "dateRange": "{date_range}",
+            "timezoneNote": "All times Eastern",
+            "lastUpdated": "{last_updated}",
+            "days": [
               {{
-                "window": "Afternoon",
-                "priority1": [
-                  {{ "matchup": "Liverpool vs Porto", "time": "3:00 PM", "network": "Paramount+" }}
+                "id": "YYYY-MM-DD",
+                "tabLabel": "Today",
+                "shortWeekday": "Wed",
+                "fullDate": "Wednesday, December 9",
+                "emptyNote": "",
+                "rows": [
+                  {{
+                    "window": "Afternoon",
+                    "priority1": [
+                      {{ "matchup": "Liverpool vs Porto", "time": "3:00 PM", "network": "Paramount+" }}
+                    ],
+                    "priority2": [],
+                    "alsoOn": []
+                  }}
                 ],
-                "priority2": [],
-                "alsoOn": []
+                "notes": [
+                  "Concise viewing note without numeric ratings."
+                ]
               }}
             ],
-            "notes": [
-              "Concise viewing note without numeric ratings."
+            "sources": [
+              {{ "label": "Source description", "url": "https://example.com" }}
             ]
           }}
-        ],
-        "sources": [
-          {{ "label": "Source description", "url": "https://example.com" }}
-        ]
-      }}
-      """
+          """
 
-      api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-      if not api_key:
-          sys.exit("Error: GEMINI_API_KEY secret is not set.")
+          api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+          if not api_key:
+              sys.exit("Error: GEMINI_API_KEY secret is not set.")
 
-      model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
-      url = (
-          f"https://generativelanguage.googleapis.com/v1beta/models/"
-          f"{model}:generateContent"
-      )
+          model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+          url = (
+              f"https://generativelanguage.googleapis.com/v1beta/models/"
+              f"{model}:generateContent"
+          )
 
-      payload = {
-          "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-          "tools": [{"googleSearch": {}}],
-      }
+          payload = {
+              "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+              "tools": [{"googleSearch": {}}],
+          }
 
-      req = urllib.request.Request(
-          url,
-          data=json.dumps(payload).encode("utf-8"),
-          headers={
-              "Content-Type": "application/json",
-              "x-goog-api-key": api_key,
-          },
-          method="POST",
-      )
+          req = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "x-goog-api-key": api_key,
+              },
+              method="POST",
+          )
 
-      try:
-          with urllib.request.urlopen(req, timeout=180) as resp:
-              api_response = json.loads(resp.read().decode("utf-8"))
-      except urllib.error.HTTPError as e:
-          body = e.read().decode("utf-8", errors="replace")
-          sys.exit(f"Gemini API HTTP {e.code} error: {body}")
+          try:
+              with urllib.request.urlopen(req, timeout=180) as resp:
+                  api_response = json.loads(resp.read().decode("utf-8"))
+          except urllib.error.HTTPError as e:
+              body = e.read().decode("utf-8", errors="replace")
+              sys.exit(f"Gemini API HTTP {e.code} error: {body}")
 
-      candidates = api_response.get("candidates") or []
-      if not candidates:
-          sys.exit(f"No candidates returned by Gemini API: {api_response}")
+          candidates = api_response.get("candidates") or []
+          if not candidates:
+              sys.exit(f"No candidates returned by Gemini API: {api_response}")
 
-      parts = candidates[0].get("content", {}).get("parts") or []
-      raw_text = "".join(p.get("text", "") for p in parts).strip()
+          parts = candidates[0].get("content", {}).get("parts") or []
+          raw_text = "".join(p.get("text", "") for p in parts).strip()
 
-      # Strip markdown code fences if the model wrapped the JSON
-      fence_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", raw_text, re.DOTALL)
-      if fence_match:
-          json_str = fence_match.group(1)
-      else:
-          start_idx = raw_text.find("{")
-          end_idx = raw_text.rfind("}")
-          if start_idx == -1 or end_idx == -1:
-              sys.exit(f"Could not locate JSON object in response:\n{raw_text[:1000]}")
-          json_str = raw_text[start_idx : end_idx + 1]
+          # Strip markdown code fences if the model wrapped the JSON
+          ticks = "`" * 3
+          fence_match = re.search(ticks + r"(?:json)?\s*(\{.*\})\s*" + ticks, raw_text, re.DOTALL)
+          if fence_match:
+              json_str = fence_match.group(1)
+          else:
+              start_idx = raw_text.find("{")
+              end_idx = raw_text.rfind("}")
+              if start_idx == -1 or end_idx == -1:
+                  sys.exit(f"Could not locate JSON object in response:\n{raw_text[:1000]}")
+              json_str = raw_text[start_idx : end_idx + 1]
 
-      grid_data = json.loads(json_str)
+          grid_data = json.loads(json_str)
 
-      # Enforce exact metadata and timestamp
-      grid_data["edition"] = edition_name
-      grid_data["dateRange"] = date_range
-      grid_data["timezoneNote"] = "All times Eastern"
-      grid_data["lastUpdated"] = last_updated
+          # Enforce exact metadata and timestamp
+          grid_data["edition"] = edition_name
+          grid_data["dateRange"] = date_range
+          grid_data["timezoneNote"] = "All times Eastern"
+          grid_data["lastUpdated"] = last_updated
 
-      if not isinstance(grid_data.get("days"), list) or not grid_data["days"]:
-          sys.exit("Validation error: 'days' array is missing or empty.")
+          if not isinstance(grid_data.get("days"), list) or not grid_data["days"]:
+              sys.exit("Validation error: 'days' array is missing or empty.")
 
-      # Fallback: populate sources from Google Search grounding metadata if empty
-      if not grid_data.get("sources"):
-          grounding = candidates[0].get("groundingMetadata") or {}
-          chunks = grounding.get("groundingChunks") or []
-          fallback_sources = []
-          seen_urls = set()
-          for ch in chunks:
-              web = ch.get("web") or {}
-              uri = web.get("uri")
-              title = web.get("title") or uri
-              if uri and uri not in seen_urls:
-                  seen_urls.add(uri)
-                  fallback_sources.append({"label": title, "url": uri})
-          grid_data["sources"] = fallback_sources[:8]
+          # Fallback: populate sources from Google Search grounding metadata if empty
+          if not grid_data.get("sources"):
+              grounding = candidates[0].get("groundingMetadata") or {}
+              chunks = grounding.get("groundingChunks") or []
+              fallback_sources = []
+              seen_urls = set()
+              for ch in chunks:
+                  web = ch.get("web") or {}
+                  uri = web.get("uri")
+                  title = web.get("title") or uri
+                  if uri and uri not in seen_urls:
+                      seen_urls.add(uri)
+                      fallback_sources.append({"label": title, "url": uri})
+              grid_data["sources"] = fallback_sources[:8]
 
-      # Splice ONLY the JSON data block inside index.html
-      html_path = "index.html"
-      if not os.path.exists(html_path):
-          sys.exit("Error: index.html not found in repository root.")
+          # Splice ONLY the JSON data block inside index.html
+          html_path = "index.html"
+          if not os.path.exists(html_path):
+              sys.exit("Error: index.html not found in repository root.")
 
-      with open(html_path, "r", encoding="utf-8") as f:
-          html = f.read()
+          with open(html_path, "r", encoding="utf-8") as f:
+              html = f.read()
 
-      pattern = re.compile(
-          r'(<script\s+id="watch-grid-data"\s+type="application/json">\s*)(.*?)(\s*</script>)',
-          re.DOTALL,
-      )
-      if not pattern.search(html):
-          sys.exit("Error: Could not find #watch-grid-data script tag in index.html.")
+          pattern = re.compile(
+              r'(<script\s+id="watch-grid-data"\s+type="application/json">\s*)(.*?)(\s*</script>)',
+              re.DOTALL,
+          )
+          if not pattern.search(html):
+              sys.exit("Error: Could not find #watch-grid-data script tag in index.html.")
 
-      formatted_json = json.dumps(grid_data, indent=2, ensure_ascii=False)
-      # Escape </script> defensively if it ever appeared inside a string
-      formatted_json = formatted_json.replace("</script>", "<\\/script>")
-      indented_json = "\n".join("  " + line for line in formatted_json.splitlines())
+          formatted_json = json.dumps(grid_data, indent=2, ensure_ascii=False)
+          formatted_json = formatted_json.replace("</script>", "<\\/script>")
+          indented_json = "\n".join("  " + line for line in formatted_json.splitlines())
 
-      updated_html = pattern.sub(
-          lambda m: f"{m.group(1)}\n{indented_json}\n  {m.group(3).lstrip()}",
-          html,
-          count=1,
-      )
+          updated_html = pattern.sub(
+              lambda m: f"{m.group(1)}\n{indented_json}\n  {m.group(3).lstrip()}",
+              html,
+              count=1,
+          )
 
-      with open(html_path, "w", encoding="utf-8") as f:
-          f.write(updated_html)
+          with open(html_path, "w", encoding="utf-8") as f:
+              f.write(updated_html)
 
-      print(f"Successfully updated {html_path} for {edition_name} ({date_range}).")
-      PY
+          print(f"Successfully updated {html_path} for {edition_name} ({date_range}).")
+          PY
 
-  - name: Commit and push updated index.html
-    if: steps.tz_guard.outputs.should_run == 'true'
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "github-actions[bot]@users.noreply.github.com"
-      if git diff --quiet index.html; then
-        echo "No changes to index.html."
-      else
-        DATE_STR=$(TZ="America/New_York" date +"%Y-%m-%d")
-        git add index.html
-        git commit -m "Refresh watch grid for ${DATE_STR}"
-        git push
-      fi
+      - name: Commit and push updated index.html
+        if: steps.tz_guard.outputs.should_run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet index.html; then
+            echo "No changes to index.html."
+          else
+            DATE_STR=$(TZ="America/New_York" date +"%Y-%m-%d")
+            git add index.html
+            git commit -m "Refresh watch grid for ${DATE_STR}"
+            git push
+          fi
 
-  - name: Send phone notification via ntfy.sh (optional)
-    if: steps.tz_guard.outputs.should_run == 'true' && secrets.NTFY_TOPIC != ''
-    env:
-      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-    run: |
-      DAY_LABEL=$(TZ="America/New_York" date +"%A, %b %-d")
-      curl -fsS \
-        -H "Title: Sports Watch Grid Ready" \
-        -H "Click: ${SITE_URL}" \
-        -H "Tags: tv,football" \
-        -d "Your updated watch grid for ${DAY_LABEL} is live." \
-        "https://ntfy.sh/${NTFY_TOPIC}"
+      - name: Send phone notification via ntfy.sh (optional)
+        if: steps.tz_guard.outputs.should_run == 'true'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ -z "$NTFY_TOPIC" ]; then
+            echo "NTFY_TOPIC secret not set; skipping phone notification."
+            exit 0
+          fi
+          DAY_LABEL=$(TZ="America/New_York" date +"%A, %b %-d")
+          curl -fsS \
+            -H "Title: Sports Watch Grid Ready" \
+            -H "Click: ${SITE_URL}" \
+            -H "Tags: tv,football" \
+            -d "Your updated watch grid for ${DAY_LABEL} is live." \
+            "https://ntfy.sh/${NTFY_TOPIC}"
